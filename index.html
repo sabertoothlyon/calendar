@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 · A Year With a Center</title>
+<style>
+:root{--paper:#f7f4eb;--ink:#34433a;--muted:#788477;--line:#c9c9b8;--sage:#dce4d5;--sage2:#e9e9dc;--accent:#c66f59;--gold:#c5a66a;--white:#fffdf7}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#e9e6dc;color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+body{display:flex;flex-direction:column;align-items:center;padding:18px 14px 36px}
+header{width:min(1100px,100%);display:flex;align-items:end;justify-content:space-between;gap:16px;margin:4px 0 14px}
+h1{font-size:clamp(23px,3vw,36px);font-weight:normal;letter-spacing:.04em;margin:0}.sub{font:11px/1.5 system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+button,.filelabel{border:1px solid #b8bbaa;background:var(--paper);color:var(--ink);padding:9px 12px;border-radius:3px;font:12px system-ui;cursor:pointer}button:hover,.filelabel:hover{background:#fff}
+.stage{width:min(1100px,100%);background:var(--paper);padding:clamp(8px,2vw,24px);box-shadow:0 8px 30px #393b301a;border:1px solid #d6d2c6}
+#viewport{width:100%;height:auto;aspect-ratio:1;overflow:hidden;touch-action:none;cursor:grab}#viewport.dragging{cursor:grabbing}svg{width:100%;height:100%;display:block}
+.ring{fill:none;stroke:var(--line);stroke-width:1.2}.fine{stroke:#d8d7c9;stroke-width:.8;fill:none}.monthfill{fill:#e9e9dc;stroke:#c5c8b9;stroke-width:1}.monthfill.alt{fill:#f0eee4}.seasonfill{fill:#e4e9de;stroke:#bfc8b9;stroke-width:1}.seasonfill.alt{fill:#eeeade}
+.monthlabel{font:18px Georgia,serif;letter-spacing:1.5px;fill:var(--ink)}.small{font:10px system-ui,sans-serif;fill:#6d796d;letter-spacing:.7px}.tiny{font:7px system-ui,sans-serif;fill:#758071}.daytick{stroke:#7e887a;stroke-width:1.2}.weekend{stroke:#c5a66a;stroke-width:2.2}.daynum{font:6.7px system-ui,sans-serif;fill:#647064;text-anchor:middle}.moon{font:15px Georgia,serif;fill:#596b5b;text-anchor:middle}.centerTitle{font:22px Georgia,serif;letter-spacing:2px;fill:#fffdf7;text-anchor:middle}.centerHint{font:10px system-ui,sans-serif;letter-spacing:1.5px;fill:#f7e8d9;text-anchor:middle}.todayHalo{fill:none;stroke:var(--accent);stroke-width:4;opacity:.7}.todayLine{stroke:var(--accent);stroke-width:2.5}.seasonText{font:14px Georgia,serif;fill:#465849;text-anchor:middle}.seasonSub{font:8px system-ui,sans-serif;fill:#738071;text-anchor:middle;letter-spacing:1px}
+g[data-edit]{cursor:pointer}g[data-edit]:hover .hit{stroke:var(--accent);stroke-width:2;opacity:1}
+#editor{position:fixed;z-index:5;inset:0;background:#1e2a2280;display:none;align-items:center;justify-content:center;padding:18px}#editor.open{display:flex}.dialog{width:min(440px,100%);background:var(--paper);padding:22px;border:1px solid #c9c8ba;box-shadow:0 12px 50px #0003}.dialog h2{font-size:21px;font-weight:normal;margin:0 0 5px}.dialog p{font:12px system-ui;color:var(--muted);margin:0 0 12px}.dialog textarea{width:100%;height:145px;resize:vertical;padding:12px;border:1px solid #bfc3b5;background:#fffdf8;color:var(--ink);font:14px/1.5 Georgia,serif}.actions{display:flex;justify-content:space-between;margin-top:12px}.primary{background:var(--ink);color:white;border-color:var(--ink)}
+.legend{display:flex;gap:15px;justify-content:center;flex-wrap:wrap;padding:12px 4px 2px;font:10px system-ui,sans-serif;color:#6b7569;letter-spacing:.04em}.legend span:before{content:"";display:inline-block;width:15px;border-top:2px solid var(--gold);vertical-align:middle;margin-right:5px}
+footer{width:min(1100px,100%);font:11px/1.5 system-ui,sans-serif;color:#687267;margin-top:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:650px){header{align-items:start;flex-direction:column}.toolbar{justify-content:flex-start}.stage{padding:5px}.legend{gap:8px;font-size:9px}}
+@media print{@page{size:24in 24in;margin:.25in}html,body{background:white;padding:0;margin:0}.stage{width:23.5in;height:23.5in;padding:.2in;box-shadow:none;border:0}header,.toolbar,footer{display:none!important}.legend{font-size:9pt}#viewport{width:100%;height:auto}.stage svg{max-height:22.5in}}
+@media(prefers-reduced-motion:no-preference){.ring,.monthfill,.seasonfill{animation:draw 1.5s cubic-bezier(.22,.8,.25,1) both;stroke-dasharray:4000;stroke-dashoffset:4000}@keyframes draw{to{stroke-dashoffset:0}}.todayHalo{animation:breathe 5s ease-in-out infinite}@keyframes breathe{0%,100%{opacity:.35}50%{opacity:.9}}g[data-edit]{transition:opacity .25s ease}}
+</style></head>
+<body>
+<header><div><h1>A Year With a Center</h1><div class="sub">A circular calendar · 2027 · Hawaiʻi</div></div><div class="toolbar">
+<button id="zoomOut">−</button><button id="zoomIn">+</button><button id="reset">Reset view</button><button id="export">Export JSON</button><label class="filelabel">Import JSON<input id="import" type="file" accept="application/json" hidden></label><button onclick="window.print()">Print</button>
+</div></header>
+<main class="stage"><div id="viewport"><svg id="calendar" viewBox="0 0 1000 1000" role="img" aria-label="Interactive circular calendar for 2027"></svg></div>
+<div class="legend"><span>Center · intentions</span><span>Season · observations</span><span>Month · plans & trips</span><span>Day · daily notes</span><span>Moon · phases & patterns</span></div></main>
+<footer><span id="progress">2027 · year overview</span><span>Tap a ring or day to edit · entries save in this browser</span></footer>
+<div id="editor"><div class="dialog"><h2 id="editTitle">Edit</h2><p id="editHelp">Your words stay on this device.</p><textarea id="editText"></textarea><div class="actions"><button id="cancel">Cancel</button><button id="save" class="primary">Save entry</button></div></div></div>
+<script>
+(()=>{
+const NS="http://www.w3.org/2000/svg",svg=document.querySelector("#calendar"),storeKey="round-year-2027-v1";
+let data=JSON.parse(localStorage.getItem(storeKey)||"{}"),view={scale:1,x:0,y:0},editing=null;
+const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const daysIn=months.map((_,m)=>new Date(Date.UTC(2027,m+1,0)).getUTCDate()),total=365;
+const cx=500,cy=500,seasonIn=176,seasonOut=244,monthIn=260,monthOut=355,dayIn=370,dayOut=411,moonR=444,outer=468;
+const dayStart=m=>daysIn.slice(0,m).reduce((a,b)=>a+b,0);
+const angle=i=>-90+i/total*360;
+const pt=(r,a)=>({x:cx+r*Math.cos(a*Math.PI/180),y:cy+r*Math.sin(a*Math.PI/180)});
+const el=(tag,attrs={},parent=svg)=>{let n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));parent.appendChild(n);return n};
+const path=(r1,r2,a0,a1)=>{let p1=pt(r2,a0),p2=pt(r2,a1),p3=pt(r1,a1),p4=pt(r1,a0),large=a1-a0>180?1:0;return `M${p1.x},${p1.y} A${r2},${r2} 0 ${large} 1 ${p2.x},${p2.y} L${p3.x},${p3.y} A${r1},${r1} 0 ${large} 0 ${p4.x},${p4.y} Z`};
+function text(x,y,s,cls,parent=svg,anchor){let n=el("text",{x,y,class:cls},parent);if(anchor)n.setAttribute("text-anchor",anchor);n.textContent=s;return n}
+function key(k){return data[k]||""}
+function save(){localStorage.setItem(storeKey,JSON.stringify(data))}
+function edit(k,title,help){editing=k;document.querySelector("#editTitle").textContent=title;document.querySelector("#editHelp").textContent=help||"Your words stay on this device.";document.querySelector("#editText").value=key(k);document.querySelector("#editor").classList.add("open");document.querySelector("#editText").focus()}
+function arcLabel(label,r,a0,a1){let mid=(a0+a1)/2,p=pt(r,mid);let flip=mid>90&&mid<270;let t=text(p.x,p.y,label,"monthlabel",svg,"middle");t.setAttribute("font-size","16");t.setAttribute("transform",`rotate(${flip?mid+180:mid} ${p.x} ${p.y})`)}
+function render(){
+svg.innerHTML="";let root=document.createElementNS(NS,"g");root.setAttribute("id","world");root.setAttribute("transform",`translate(${view.x} ${view.y}) translate(500 500) scale(${view.scale}) translate(-500 -500)`);
+// Draw in the SVG, then group the finished geometry for pan and zoom.
+const before=svg.childNodes.length;
+for(let m=0;m<12;m++){let a0=angle(dayStart(m)),a1=angle(dayStart(m)+daysIn[m]);let g=el("g",{"data-edit":"month-"+m});el("path",{d:path(monthIn,monthOut,a0,a1),class:"monthfill"+(m%2?" alt":"")},g);el("path",{d:path(monthIn,monthOut,a0,a1),class:"hit",fill:"none",stroke:"transparent"},g);let mid=(a0+a1)/2,p=pt(309,mid);let label=text(p.x,p.y,months[m].toUpperCase(),"monthlabel",g,"middle");label.setAttribute("font-size","13");g.addEventListener("click",()=>edit("month-"+m,months[m]+" · plans & trips","Add 2–4 short plans, trips, or milestones."));}
+const seasons=[["Hoʻoilo","Wet season · Nov–Apr",0,79],["Kau","Dry season · May–Oct",79,172],["Kau","Dry season · May–Oct",172,265],["Hoʻoilo","Wet season · Nov–Apr",265,365]];
+seasons.forEach((s,i)=>{let g=el("g",{"data-edit":"season-"+i});let a0=angle(s[2]),a1=angle(s[3]);el("path",{d:path(seasonIn,seasonOut,a0,a1),class:"seasonfill"+(i%2?" alt":"")},g);let mid=(a0+a1)/2,p=pt(210,mid);text(p.x,p.y-4,s[0],"seasonText",g,"middle");text(p.x,p.y+10,s[1],"seasonSub",g,"middle");g.addEventListener("click",()=>edit("season-"+i,s[0]+" · seasonal notes","Seasonal intentions, observations, and things you're noticing."));});
+for(let i=0;i<total;i++){let a=angle(i+.5),p1=pt(dayIn,a),p2=pt(dayOut,a),d=new Date(Date.UTC(2027,0,1+i)),weekend=d.getUTCDay()===0||d.getUTCDay()===6;el("line",{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,class:weekend?"daytick weekend":"daytick",opacity:weekend?".75":".48"});if(i%7===0){let p=pt(390,a);text(p.x,p.y,String(d.getUTCDate()),"daynum",svg,"middle")}}
+for(let m=0;m<12;m++){let a=angle(dayStart(m)),p1=pt(360,a),p2=pt(418,a);el("line",{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:"#657566","stroke-width":2})}
+for(let i=0;i<total;i++){let a=angle(i+.5),p=pt(390,a);let d=new Date(Date.UTC(2027,0,1+i));let k="day-"+d.toISOString().slice(0,10);let hit=el("circle",{cx:p.x,cy:p.y,r:5,fill:"transparent",class:"hit"});hit.style.cursor="pointer";hit.addEventListener("click",()=>edit(k,d.toLocaleDateString("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"}),"Add a birthday, appointment, reminder, or tiny note."));if(key(k))el("circle",{cx:p.x,cy:p.y,r:2.5,fill:"#c66f59"});}
+[seasonIn,seasonOut,monthIn,monthOut,dayIn,dayOut,moonR,outer].forEach(r=>el("circle",{cx,cy,r,class:"ring"}));
+el("circle",{cx,cy,r:166,fill:"#b76c53",stroke:"#a75f49","stroke-width":2});
+text(cx,cy-16,"INTENTIONS & DREAMS","centerTitle");text(cx,cy+5,"THE YEAR'S CENTER","centerHint");text(cx,cy+29,"tap to write","centerHint");
+let c=el("circle",{cx,cy,r:165,fill:"transparent",class:"hit"});c.addEventListener("click",()=>edit("center","Intentions & Dreams","The things you want to manifest and keep alive all year."));
+// moon phase markers, Meeus lunation calculation
+const phases=moonPhases2027();const symbols=["●","◐","○","◑"];
+phases.forEach(o=>{let idx=Math.floor((Date.UTC(2027,o.m-1,o.d)-Date.UTC(2027,0,1))/86400000),a=angle(idx),p=pt(moonR,a);text(p.x,p.y+5,symbols[o.phase],"moon");});
+for(let i=0;i<73;i++){let a=angle(i*5),p=pt(outer,a);el("circle",{cx:p.x,cy:p.y,r:1.4,fill:"#b7b9a9"})}
+const events=[["March 20","Equinox · 2027"],["June 21","Solstice · 2027"],["September 23","Equinox · 2027"],["December 21","Solstice · 2027"]];
+events.forEach(([ds,label])=>{let d=new Date(ds+" 2027 UTC"),idx=Math.floor((d-Date.UTC(2027,0,1))/86400000),a=angle(idx),p1=pt(158,a),p2=pt(474,a);el("line",{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:"#c66f59","stroke-width":1.5,"stroke-dasharray":"3 4"});let p=pt(482,a);text(p.x,p.y,label,"tiny",svg,"middle")});
+let today=new Date(),start=Date.UTC(2027,0,1),idx=Math.floor((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-start)/86400000);
+if(idx>=0&&idx<365){let a=angle(idx+.5),p=pt(390,a),p2=pt(424,a);el("circle",{cx:p.x,cy:p.y,r:9,class:"todayHalo"});el("line",{x1:p.x,y1:p.y,x2:p2.x,y2:p2.y,class:"todayLine"});document.querySelector("#progress").textContent=`Today · ${today.toLocaleDateString("en-US",{month:"long",day:"numeric"})} · day ${idx+1} of 365 · ${Math.round((idx+1)/365*100)}% through the year`;}else document.querySelector("#progress").textContent="2027 · year overview";
+let all=[...svg.childNodes].slice(before);all.forEach(n=>root.appendChild(n));svg.appendChild(root);
+}
+function moonPhases2027(){// Meeus true phase approximation, UTC date is adequate for plotted day
+const out=[],T0=2451550.09765;for(let k=-1;k<16;k++){for(let ph=0;ph<4;ph++){let kk=k+ph*.25,T=kk/1236.85,T2=T*T,T3=T2*T,T4=T3*T;let jde=T0+29.530588853*kk+.0001337*T2-.000000150*T3+.00000000073*T4;let E=1-.002516*T-.0000074*T2,M=(2.5534+29.10535670*kk-.0000014*T2-.00000011*T3)*Math.PI/180,Mp=(201.5643+385.81693528*kk+.0107582*T2+.00001238*T3-.000000058*T4)*Math.PI/180,F=(160.7108+390.67050284*kk-.0016118*T2-.00000227*T3+.000000011*T4)*Math.PI/180,O=(124.7746-1.56375588*kk+.0020672*T2+.00000215*T3)*Math.PI/180;let corr=0;
+if(ph===0||ph===2){corr=(ph===0?-0.40720: -0.40614)*Math.sin(Mp)+.17241*E*Math.sin(M)+.01608*Math.sin(2*Mp)+.01039*Math.sin(2*F)+.00739*E*Math.sin(Mp-M)-.00514*E*Math.sin(Mp+M)+.00208*E*E*Math.sin(2*M)-.00111*Math.sin(Mp-2*F)-.00057*Math.sin(Mp+2*F)+.00056*E*Math.sin(2*Mp+M)-.00042*Math.sin(3*Mp)+.00042*E*Math.sin(M+2*F)+.00038*E*Math.sin(M-2*F)-.00024*E*Math.sin(2*Mp-M)-.00017*Math.sin(O)-.00007*Math.sin(Mp+2*M)+.00004*Math.sin(2*Mp-2*F)+.00004*Math.sin(3*M)+.00003*Math.sin(Mp+M-2*F)+.00003*Math.sin(2*Mp+2*F)-.00003*Math.sin(Mp+M+2*F)+.00003*Math.sin(Mp-M+2*F)-.00002*Math.sin(Mp-M-2*F)-.00002*Math.sin(3*Mp+M)+.00002*Math.sin(4*Mp);
+if(ph===2)corr=-corr;
+}else{corr=(ph===1?.1721:-.1721)*E*Math.sin(M)+.0021*E*E*Math.sin(2*M)-.6280*Math.sin(Mp)+.0089*Math.sin(2*Mp)+.0079*Math.sin(2*F)-.0119*Math.sin(Mp+M)-.0047*Math.sin(Mp-M)+.0003*Math.sin(2*Mp+M)-.0004*Math.sin(3*Mp)-.0006*Math.sin(2*Mp-M)+.0021*E*Math.sin(M-Mp)+.0003*E*Math.sin(2*Mp+M)-.0003*Math.sin(Mp+2*F)+.0003*Math.sin(2*Mp-2*F)-.0003*Math.sin(Mp+M+2*F)+.0003*Math.sin(Mp-M+2*F);}
+let date=new Date((jde+corr-2440587.5)*86400000);if(date.getUTCFullYear()===2027)out.push({m:date.getUTCMonth()+1,d:date.getUTCDate(),phase:ph});}}
+return out}
+document.querySelector("#save").onclick=()=>{data[editing]=document.querySelector("#editText").value;save();document.querySelector("#editor").classList.remove("open");render()};
+document.querySelector("#cancel").onclick=()=>document.querySelector("#editor").classList.remove("open");
+document.querySelector("#editor").addEventListener("click",e=>{if(e.target.id==="editor")e.currentTarget.classList.remove("open")});
+document.querySelector("#export").onclick=()=>{let b=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="round-year-2027-entries.json";a.click();URL.revokeObjectURL(a.href)};
+document.querySelector("#import").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();render()}catch{alert("That file is not valid calendar JSON.")}};r.readAsText(f)};
+document.querySelector("#zoomIn").onclick=()=>{view.scale=Math.min(2.5,view.scale*1.2);render()};document.querySelector("#zoomOut").onclick=()=>{view.scale=Math.max(.7,view.scale/1.2);render()};document.querySelector("#reset").onclick=()=>{view={scale:1,x:0,y:0};render()};
+let drag=null;document.querySelector("#viewport").addEventListener("pointerdown",e=>{drag={x:e.clientX-view.x,y:e.clientY-view.y};e.currentTarget.classList.add("dragging")});window.addEventListener("pointermove",e=>{if(!drag)return;view.x=e.clientX-drag.x;view.y=e.clientY-drag.y;let g=svg.querySelector("#world");if(g)g.setAttribute("transform",`translate(${view.x} ${view.y}) translate(500 500) scale(${view.scale}) translate(-500 -500)`)});window.addEventListener("pointerup",()=>{drag=null;document.querySelector("#viewport").classList.remove("dragging")});
+render();
+})();
+</script></body></html>
