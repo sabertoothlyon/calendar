@@ -30,6 +30,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);f
 .tools{display:flex;gap:6px;flex-wrap:wrap}
 .tool{font:500 12.5px var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;transition:background .3s cubic-bezier(.4,0,.2,1)}
 .tool:hover{background:var(--hover2)}
+.tool[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .tool.sq{width:32px;padding:6px 0;text-align:center;font-size:15px;line-height:1}
 .read{display:flex;flex-wrap:wrap;gap:2px 18px;color:var(--soft);font-size:13px;min-height:19px}
 .read b{color:var(--ink);font-weight:600}
@@ -115,6 +116,11 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);f
 @media (prefers-reduced-motion:reduce){.intro .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.intro .layer{animation:none;opacity:1}.halo{animation:none;opacity:.6}.hit,.cell{transition:none}.dlg,.veil{animation:none}}
 #cal text,#cal .gd,#cal .evline{pointer-events:none}
 
+.fest{fill:var(--accent);stroke:var(--paper);stroke-width:.8;cursor:default}
+.fname{font-family:var(--serif);font-style:italic;font-weight:700;fill:var(--ink)}
+.mkb{fill:var(--accent);fill-opacity:.28;stroke:none}
+.mkt{font-family:var(--sans);font-weight:700;letter-spacing:.35em;fill:var(--ink);text-transform:uppercase}
+
 @media print{
   :root{--paper:#eeede3;--panel:#e6e4d6;--ink:#262a23;--soft:#5b6054;--line:#8b907d;--hair:rgba(38,42,35,.24);--guide:rgba(38,42,35,.30);   --wknd:rgba(110,126,102,.17);--sage:#8a9c82;--clay:#b4957a;--sea:#7b97a0;--dune:#d6cca8;--accent:#e5920f;   --glow1:#ffd88a;--glow2:#f7e8c2;--moonlit:#f0bd45;--moondark:#363b31;--hover:rgba(229,146,15,.16);--hover2:#dedccb;   --t-sp:rgba(138,156,130,.30);--t-su:rgba(229,146,15,.15);--t-au:rgba(180,149,122,.32);--t-wi:rgba(123,151,160,.28);   --t-ho:rgba(123,151,160,.20);--t-ka:rgba(214,202,160,.42);--mb:rgba(38,42,35,.055);--m1:rgba(38,42,35,.045);--m2:rgba(38,42,35,0);color-scheme:light;}
   html,body,.app{height:auto!important}
@@ -140,6 +146,8 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);f
       <button type="button" class="tool sq" id="zout" aria-label="Zoom out">&minus;</button>
       <button type="button" class="tool sq" id="zin" aria-label="Zoom in">+</button>
       <button type="button" class="tool" id="zfit">Fit</button>
+      <button type="button" class="tool" data-opt="hi" aria-pressed="true">Hawaiian months</button>
+      <button type="button" class="tool" data-opt="wy" aria-pressed="true">Wheel of the year</button>
       <button type="button" class="tool" id="bk">Backup</button>
       <button type="button" class="tool" id="prt" hidden>Print</button>
       <button type="button" class="tool" id="svgx" hidden>Save SVG</button>
@@ -216,7 +224,8 @@ function moonInfo(t){var e=elong(t),il=Math.round((1-Math.cos(e*RAD))/2*100),n;
 var KEY='round-year-2027-v1',VKEY='round-year-2027-view';
 var DEF_CENTER="Tend the garden of what I love.\nMake one brave, unfinished thing.\nRest as seriously as I work.\nBe near the ocean every week.";
 var S={center:DEF_CENTER,seasons:[[],[],[],[]],months:{},moons:{},days:{},tr:[{},{}]};
-var mode='greg';
+var mode='greg',OPT={hi:true,wy:true};
+var HM=['Kaʻelo','Kaulua','Nana','Welo','Ikiki','Kaʻaona','Hinaiʻeleʻele','Māhoe Mua','Māhoe Hope','ʻIkuwā','Welehu','Makaliʻi'];
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function merge(o){if(!o||typeof o!=='object')return;
@@ -225,6 +234,7 @@ function merge(o){if(!o||typeof o!=='object')return;
   ['months','moons','days'].forEach(function(k){if(o[k]&&typeof o[k]==='object')S[k]=o[k];});
   if(Array.isArray(o.tr))for(var j=0;j<2;j++)if(o.tr[j]&&typeof o.tr[j]==='object')S.tr[j]=o.tr[j];}
 try{merge(JSON.parse(lsGet(KEY)));}catch(e){}
+try{var ov=JSON.parse(lsGet(VKEY+'-opt'));if(ov){OPT.hi=ov.hi!==false;OPT.wy=ov.wy!==false;}}catch(e){}
 var sv=lsGet(VKEY);if(sv&&/^(blank|greg|moons|hybrid)$/.test(sv))mode=sv;
 function save(){lsSet(KEY,JSON.stringify(S));}
 
@@ -331,14 +341,18 @@ function build(){
     if(!blank)hh+=arcText(s.n,222.2,s.a0+1,s.a1-1,6.6,'hname');
   });
   var hl='';[ang(monthStart[4]),ang(monthStart[10])].forEach(function(a){var o=P(R.sOut,a),q=P(R.hOut,a);hl+='<path class="ln" d="M'+o[0].toFixed(2)+' '+o[1].toFixed(2)+'L'+q[0].toFixed(2)+' '+q[1].toFixed(2)+'"/>';});
-  layer(1,h+hh+hl+evh);
+  var mk='';
+  if(OPT.hi&&!blank){[[ang(monthStart[10]),360,'Makahiki season'],[0,ang(monthStart[2]),'Makahiki season ends']].forEach(function(x,ix){
+    mk+='<path class="mkb" d="'+wedge(R.hOut,R.pIn,x[0],x[1])+'" data-h="Makahiki season · about Nov 1 to Feb 28"/>';
+    mk+=arcText(ix?'Makahiki':'Makahiki',233,x[0]+1,x[1]-1,4.6,'mkt');});}
+  layer(1,h+hh+hl+mk+evh);
 
   /* ---- plans ring ---- */
   var segs=[];
   if(m13){var nm=Math.floor(D/28)-(D%28===0?0:0);
     for(var k=0;k<13;k++)segs.push({n:'Moon '+(k+1),tag:'Moon '+(k+1),a0:ang(k*28),a1:ang((k+1)*28),store:'moons',key:''+(k+1)});
     segs.push({n:'Out of time',tag:'',a0:ang(364),a1:360,store:null});}
-  else for(var q=0;q<12;q++)segs.push({n:MON[q],tag:MS[q],a0:ang(monthStart[q]),a1:ang(monthStart[q+1]),store:'months',key:''+(q+1)});
+  else for(var q=0;q<12;q++)segs.push({n:MON[q],tag:OPT.hi?MS[q]+' · '+HM[q]:MS[q],a0:ang(monthStart[q]),a1:ang(monthStart[q+1]),store:'months',key:''+(q+1)});
   var ph='',pg='',pt2='',ps='';
   var P_R=[304,288,272,256];
   if(!blank)segs.forEach(function(s,idx){
@@ -347,14 +361,20 @@ function build(){
     ps+='<path class="ln" d="M'+o[0].toFixed(2)+' '+o[1].toFixed(2)+'L'+q2[0].toFixed(2)+' '+q2[1].toFixed(2)+'"/>';
     if(!s.store)return;
     var pad=1.1,a0=s.a0+pad,a1=s.a1-pad,flip=isFlip(a0,a1);
-    pt2+=arcText(s.tag,319,a0,a1,7.4,'mtag');
+    var tf=fit(s.tag,7.4,alen(319,a0,a1)*0.8,5);pt2+=arcText(tf.t,319,a0,a1,tf.s,'mtag');
     var ln=(S[s.store][s.key])||[];
     for(var j=0;j<4;j++){var rr=flip?P_R[3-j]:P_R[j];
       pg+=guide(rr,a0,a1,8,flip);
       if(ln[j]){var f=fit(ln[j],8,alen(rr,a0,a1),4.6);pt2+=arcText(f.t,rr,a0,a1,f.s,'entry',{anchor:'start',flip:flip});}}
   });
   else ph+='<circle class="ln" cx="'+CX+'" cy="'+CY+'" r="'+R.pIn+'" style="display:none"/>';
-  layer(2,ph+pg+pt2+ps);
+  var fe='';
+  if(OPT.wy&&!blank){
+    var FD=[['Yule',ea[3].a,'Dec 21'],['Imbolc',ang(monthStart[1]+0.5),'Feb 1'],['Ostara',ea[0].a,'Mar 20'],['Beltane',ang(monthStart[4]+0.5),'May 1'],['Litha',ea[1].a,'Jun 21'],['Lughnasadh',ang(monthStart[7]+0.5),'Aug 1'],['Mabon',ea[2].a,'Sep 22'],['Samhain',ang(monthStart[9]+30.5),'Oct 31']];
+    FD.forEach(function(f){var c=P(R.pIn,f[1]);
+      fe+='<path class="fest" d="M'+c[0].toFixed(2)+' '+(c[1]-4.2).toFixed(2)+'L'+(c[0]+3.6).toFixed(2)+' '+c[1].toFixed(2)+'L'+c[0].toFixed(2)+' '+(c[1]+4.2).toFixed(2)+'L'+(c[0]-3.6).toFixed(2)+' '+c[1].toFixed(2)+'Z" data-h="'+f[0]+' · '+f[2]+'"/>';
+      fe+=arcText(f[0],243,f[1]-9,f[1]+9,6.4,'fname');});}
+  layer(2,ph+pg+pt2+ps+fe);
 
   /* ---- day ring ---- */
   var dh='',dn='',dnote='',bandsvg='';
@@ -445,6 +465,7 @@ function buildKey(){
   el('key').innerHTML=
    '<li>'+ic(0,true)+'<span>New moon</span></li><li>'+ic(1,false)+'<span>First quarter</span></li><li>'+ic(2,true)+'<span>Full moon</span></li><li>'+ic(3,false)+'<span>Last quarter</span></li>'+
    '<li><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><line x1="-9" y1="0" x2="5" y2="0" stroke="var(--accent)" stroke-width="1.6"/><circle cx="7" r="3" fill="var(--accent)"/></svg><span>Solstice or equinox</span></li>'+
+   '<li><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><path d="M0-5L4 0L0 5L-4 0Z" fill="var(--accent)"/></svg><span>Wheel of the Year festival</span></li>'+
    '<li><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle cx="-4" r="2" fill="none" stroke="var(--line)"/><circle cx="4" r="2" fill="var(--ink)"/></svg><span>Dotted track: tap to fill</span></li>';
   var n=el('today-note');
   if(TODAY>=0&&TODAY<D)n.innerHTML='<b style="color:var(--ink)">Today</b> is marked with a dashed line and a slow pulse on the day ring.';
@@ -576,6 +597,9 @@ function setMode(m){mode=m;lsSet(VKEY,m);
   [].forEach.call(document.querySelectorAll('#modes button'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-mode')===m?'true':'false');});
   build();}
 el('modes').addEventListener('click',function(e){var b=e.target.closest('button[data-mode]');if(b)setMode(b.getAttribute('data-mode'));});
+function syncOpt(){[].forEach.call(document.querySelectorAll('[data-opt]'),function(b){b.setAttribute('aria-pressed',OPT[b.getAttribute('data-opt')]?'true':'false');});}
+[].forEach.call(document.querySelectorAll('[data-opt]'),function(b){b.onclick=function(){var k=b.getAttribute('data-opt');OPT[k]=!OPT[k];lsSet(VKEY+'-opt',JSON.stringify(OPT));syncOpt();build();};});
+syncOpt();
 el('bk').onclick=openBackup;
 if(STANDALONE){el('prt').hidden=false;el('svgx').hidden=false;
   el('prt').onclick=function(){try{window.print();}catch(e){}};
